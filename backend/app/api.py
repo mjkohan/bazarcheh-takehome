@@ -2,23 +2,28 @@
 from __future__ import annotations
 
 import io
+import logging
+import os
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .analysis import analyze, parse_now
-from .drafts import generate
+from .drafts import detect_language, generate
+
+log = logging.getLogger(__name__)
 
 app = FastAPI(title="Bazarcheh Support Triage", version="0.3.0")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# The dashboard calls the API on its own origin (nginx and the Vite dev server
+# proxy /api), so no CORS is needed. Allowing "*" let any web page spend the
+# LLM quota through /api/draft. Set CORS_ORIGINS to allow specific origins.
+_cors = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
+if _cors:
+    app.add_middleware(CORSMiddleware, allow_origins=_cors, allow_methods=["GET", "POST"],
+                       allow_headers=["Content-Type"])
 
 
 @app.get("/api/health")
@@ -47,12 +52,24 @@ def analyze_upload(
 
 
 class DraftRequest(BaseModel):
-    message_id: str
-    customer_id: str | None = None
-    subject: str = ""
-    body: str = ""
+    message_id: str = Field(min_length=1, max_length=64)
+    customer_id: str | None = Field(default=None, max_length=64)
+    subject: str = Field(default="", max_length=500)
+    body: str = Field(default="", max_length=10_000)
 
 
 @app.post("/api/draft")
 def draft_reply(req: DraftRequest) -> dict[str, Any]:
-    return generate(req.message_id, req.subject, req.body)
+    """AI draft for one message, made on demand. Always 200: problems come back as
+    ``blocked: true`` with ``warnings`` (the QA contract)."""
+    try:
+        return generate(req.message_id, req.subject, req.body)
+    except Exception:  # never a 500 for Sara: the reply is just not available
+        log.exception("draft generation failed for %s", req.message_id)
+        return {
+            "message_id": req.message_id,
+            "draft": "",
+            "language": detect_language(req.subject, req.body),
+            "blocked": True,
+            "warnings": ["Something went wrong while drafting. Write the reply by hand."],
+        }
