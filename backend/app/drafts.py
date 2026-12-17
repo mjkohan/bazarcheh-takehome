@@ -37,15 +37,3 @@ def generate(message_id: str, subject: str, body: str, settings: Settings | None
     }
     _CACHE[message_id] = result
     return result
-
-
-def prefetch(messages: list[dict[str, Any]], settings: Settings | None = None) -> None:
-    """Warm the cache so that drafts are instant when Sara asks for one."""
-    settings = settings or get_settings()
-    if not settings.llm_base_url:
-        return
-    for m in messages:
-        try:
-            generate(m["message_id"], m.get("subject") or "", m.get("body") or "", settings)
-        except Exception:
-            continue

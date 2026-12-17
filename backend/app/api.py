@@ -26,12 +26,14 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+# Plain `def`: FastAPI runs it in a worker thread, so a slow LLM call does not
+# block the event loop (and /api/draft) for everyone else.
 @app.post("/api/analyze")
-async def analyze_upload(
+def analyze_upload(
     file: UploadFile = File(...),
     now: str | None = Query(default=None, description="ISO-8601 UTC timestamp"),
 ) -> dict[str, Any]:
-    content = await file.read()
+    content = file.file.read()
     if not content:
         raise HTTPException(status_code=400, detail="uploaded file is empty")
     try:
@@ -39,7 +41,7 @@ async def analyze_upload(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=f"invalid 'now': {exc}") from exc
     try:
-        return analyze(io.BytesIO(content), now=reference_time, include_details=True, prefetch_drafts=True)
+        return analyze(io.BytesIO(content), now=reference_time, include_details=True)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

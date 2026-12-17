@@ -195,7 +195,7 @@ class LLMClient:
         self,
         settings: Settings,
         transport: httpx.BaseTransport | None = None,
-        sleep: Callable[[float], None] = time.sleep,
+        sleep: Callable[[float], None] | None = None,
     ) -> None:
         if not settings.llm_base_url:
             raise ValueError("LLM_BASE_URL is not configured")
@@ -205,7 +205,7 @@ class LLMClient:
         if settings.llm_api_key:
             self._headers["Authorization"] = f"Bearer {settings.llm_api_key}"
         self._transport = transport
-        self._sleep = sleep
+        self._sleep = sleep or time.sleep
 
     # --- transport -----------------------------------------------------------
 
