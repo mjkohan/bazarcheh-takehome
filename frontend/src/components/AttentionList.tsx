@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { AttentionRow } from '../attention';
 import { requestDraft } from '../api';
+import { copyText } from '../clipboard';
+import DraftPanel, { type DraftState } from './DraftPanel';
 import {
   describeMinutesLeft,
   formatCategory,
@@ -24,22 +26,43 @@ function badgeClass(minutesLeft: number): string {
 }
 
 export default function AttentionList({ rows }: Props) {
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, DraftState>>({});
 
+  const update = (id: string, next: DraftState) => setDrafts((prev) => ({ ...prev, [id]: next }));
+
+  // Drafts are requested only here, on Sara's click: never in advance (LLM quota).
   async function onDraft(m: Message) {
-    setBusy(m.message_id);
+    update(m.message_id, { status: 'loading' });
     try {
-      const d = await requestDraft({
+      const draft = await requestDraft({
         message_id: m.message_id,
         customer_id: m.customer_id,
         subject: m.subject,
         body: m.body,
       });
-      setDrafts((prev) => ({ ...prev, [m.message_id]: d.draft }));
-    } finally {
-      setBusy(null);
+      update(m.message_id, { status: 'ready', draft, text: draft.blocked ? '' : draft.draft, copied: false });
+    } catch {
+      update(m.message_id, {
+        status: 'failed',
+        reason: 'ارتباط با سرور برقرار نشد.',
+        text: '',
+        copied: false,
+      });
     }
+  }
+
+  function patch(id: string, change: { text?: string; copied: boolean }) {
+    setDrafts((prev) => {
+      const current = prev[id];
+      if (!current || current.status === 'loading') return prev;
+      return { ...prev, [id]: { ...current, ...change } };
+    });
+  }
+
+  async function onApprove(id: string) {
+    const current = drafts[id];
+    if (!current || current.status === 'loading') return;
+    patch(id, { copied: await copyText(current.text) });
   }
 
   return (
@@ -81,16 +104,18 @@ export default function AttentionList({ rows }: Props) {
                 <button
                   type="button"
                   data-testid="draft-button"
-                  disabled={busy === m.message_id}
+                  disabled={drafts[m.message_id]?.status === 'loading'}
                   onClick={() => onDraft(m)}
                 >
-                  {busy === m.message_id ? 'در حال نوشتن…' : 'پیش‌نویس پاسخ (Draft reply)'}
+                  {drafts[m.message_id] ? 'پیش‌نویس دوباره (Draft reply)' : 'پیش‌نویس پاسخ (Draft reply)'}
                 </button>
               </div>
-              {drafts[m.message_id] !== undefined && (
-                <div className="draft-panel" dir="auto" data-testid="draft-text">
-                  {drafts[m.message_id]}
-                </div>
+              {drafts[m.message_id] && (
+                <DraftPanel
+                  state={drafts[m.message_id]}
+                  onChange={(text) => patch(m.message_id, { text, copied: false })}
+                  onApprove={() => onApprove(m.message_id)}
+                />
               )}
             </li>
           ))}
