@@ -7,7 +7,8 @@ interface Props {
   messages: Message[];
 }
 
-function minutesLeft(receivedAt: string): number {
+function minutesLeft(receivedAt: string | null): number {
+  if (!receivedAt) return 0;
   const elapsed = (Date.now() - Date.parse(receivedAt)) / 60000;
   return Math.round(120 - elapsed);
 }
@@ -60,7 +61,7 @@ export default function AttentionList({ ids, messages }: Props) {
               >
                 <code>{id}</code> <span dir="auto">{m.subject}</span>
                 <div className="attention-meta">
-                  Received {new Date(m.received_at).toLocaleString()} - {describe(left)}
+                  Received {m.received_at ? new Date(m.received_at).toLocaleString() : '-'} - {describe(left)}
                 </div>
                 <button
                   type="button"

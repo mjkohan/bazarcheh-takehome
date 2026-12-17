@@ -12,11 +12,11 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit(file: File, now?: string) {
+  async function handleSubmit(file: File) {
     setLoading(true);
     setError(null);
     try {
-      setResult(await analyze(file, now));
+      setResult(await analyze(file));
     } catch (e) {
       setResult(null);
       setError(e instanceof Error ? e.message : String(e));
@@ -27,10 +27,14 @@ export default function App() {
 
   return (
     <main className="container">
-      <h1>Bazarcheh Support Triage</h1>
-      <p className="muted">Upload an export of support messages to see what needs attention.</p>
+      <h1>داشبورد پشتیبانی بازارچه</h1>
+      <p className="muted">فایل خروجی روزانهٔ پیام‌ها را بارگذاری کنید تا ببینید چه چیزی نیاز به توجه دارد.</p>
       <UploadForm onSubmit={handleSubmit} loading={loading} />
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="notice danger" role="alert">
+          {error}
+        </p>
+      )}
       {result && (
         <>
           <SummaryTiles total={result.total_unique_messages} urgent={result.urgent_message_ids.length} />

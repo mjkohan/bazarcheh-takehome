@@ -1,12 +1,20 @@
 import type { AnalyzeResult, Draft } from './types';
 
-export async function analyze(file: File, now?: string): Promise<AnalyzeResult> {
+async function errorText(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    return typeof data?.detail === 'string' ? data.detail : JSON.stringify(data);
+  } catch {
+    return res.statusText;
+  }
+}
+
+export async function analyze(file: File): Promise<AnalyzeResult> {
   const form = new FormData();
   form.append('file', file);
-  const qs = now ? `?now=${encodeURIComponent(now)}` : '';
-  const res = await fetch(`/api/analyze${qs}`, { method: 'POST', body: form });
+  const res = await fetch('/api/analyze', { method: 'POST', body: form });
   if (!res.ok) {
-    throw new Error(`Analyze failed (${res.status}): ${await res.text()}`);
+    throw new Error(`تحلیل فایل ناموفق بود (${res.status}): ${await errorText(res)}`);
   }
   return res.json();
 }
