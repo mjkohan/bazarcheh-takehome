@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from datetime import timedelta, timezone
 
 CATEGORIES: tuple[str, ...] = (
     "delivery",
@@ -12,6 +13,9 @@ CATEGORIES: tuple[str, ...] = (
     "account",
     "other",
 )
+
+# Iran has not observed daylight saving time since 2022, so Tehran is a fixed UTC+03:30.
+TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30), "Asia/Tehran")
 
 
 @dataclass(frozen=True)
