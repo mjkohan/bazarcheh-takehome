@@ -23,7 +23,11 @@ def generate(message_id: str, subject: str, body: str, settings: Settings | None
         return cached
     settings = settings or get_settings()
     client = LLMClient(settings)
-    text = client.complete_text(build_prompt(subject, body))
+    text = client.chat(
+        [{"role": "user", "content": build_prompt(subject, body)}],
+        temperature=0.3,
+        timeout=settings.llm_draft_timeout_seconds,
+    )
     result = {
         "message_id": message_id,
         "draft": text.strip(),
