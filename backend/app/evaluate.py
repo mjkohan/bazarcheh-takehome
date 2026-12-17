@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pandas as pd
@@ -77,10 +77,12 @@ def predict(frame: pd.DataFrame, mode: str) -> pd.DataFrame:
 
     settings = get_settings()
     if mode == "rules":
-        settings = settings.__class__(**{**settings.__dict__, "llm_base_url": None})
+        settings = replace(settings, llm_base_url=None)
     elif not settings.llm_base_url:
         raise SystemExit("mode 'llm' needs LLM_BASE_URL (and usually LLM_API_KEY, LLM_MODEL)")
     result = classify_frame(frame, settings)
+    if result.attrs.get("llm_stats"):
+        print(f"LLM usage: {result.attrs['llm_stats']}")
     return frame.assign(pred_category=result["category"], pred_high=result["high_severity"].astype(bool))
 
 
