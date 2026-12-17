@@ -4,9 +4,9 @@ from __future__ import annotations
 import io
 from typing import Any
 
-from pydantic import BaseModel
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from .analysis import analyze, parse_now
 from .drafts import generate

@@ -1,7 +1,7 @@
 """Business-hours arithmetic for the support SLA."""
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta
 
 BUSINESS_START = time(9, 0)
 BUSINESS_END = time(17, 0)
@@ -18,15 +18,15 @@ def business_hours_between(start: datetime, end: datetime) -> float:
         return 0.0
 
     # All timestamps are normalized to local time upstream
-    start = start.astimezone(timezone.utc)
-    end = end.astimezone(timezone.utc)
+    start = start.astimezone(UTC)
+    end = end.astimezone(UTC)
 
     total = timedelta(0)
-    day = datetime.combine(start.date(), time(0, 0), tzinfo=timezone.utc)
+    day = datetime.combine(start.date(), time(0, 0), tzinfo=UTC)
     while day <= end:
         if is_business_day(day):
-            opens = datetime.combine(day.date(), BUSINESS_START, tzinfo=timezone.utc)
-            closes = datetime.combine(day.date(), BUSINESS_END, tzinfo=timezone.utc)
+            opens = datetime.combine(day.date(), BUSINESS_START, tzinfo=UTC)
+            closes = datetime.combine(day.date(), BUSINESS_END, tzinfo=UTC)
             lo = max(opens, start)
             hi = min(closes, end)
             if hi > lo:

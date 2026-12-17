@@ -1,7 +1,7 @@
 """End-to-end analysis pipeline shared by the API and the CLI."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import IO, Any
 
@@ -18,7 +18,7 @@ from .urgency import is_urgent
 
 def parse_now(value: str | None) -> datetime:
     if not value:
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
     ts = pd.Timestamp(value)
     if ts.tzinfo is None:
         ts = ts.tz_localize("UTC")
@@ -34,22 +34,22 @@ def _iso(value: Any) -> str | None:
 def enrich(df: pd.DataFrame, now: datetime, settings: Settings) -> pd.DataFrame:
     """Add order_ref, duplicate_of, category and is_urgent columns."""
     df = df.copy()
-    df["order_ref"] = [extract_order_ref(o, b) for o, b in zip(df["order_ref"], df["body"])]
+    df["order_ref"] = [extract_order_ref(o, b) for o, b in zip(df["order_ref"], df["body"], strict=False)]
     df["duplicate_of"] = mark_duplicates(df)
 
     canonical = df["duplicate_of"].isna()
     categories = classify_messages(df[canonical], settings)
-    by_id = dict(zip(df.loc[canonical, "message_id"], categories))
+    by_id = dict(zip(df.loc[canonical, "message_id"], categories, strict=False))
     df["category"] = [
         by_id[dup if dup is not None else mid]
-        for mid, dup in zip(df["message_id"], df["duplicate_of"])
+        for mid, dup in zip(df["message_id"], df["duplicate_of"], strict=False)
     ]
 
     df["is_urgent"] = [
         bool(is_canonical)
         and is_urgent(hint, received, answered, now, settings.urgent_sla_business_hours)
         for is_canonical, hint, received, answered in zip(
-            canonical, df["severity_hint"], df["received_at"], df["answered_at"]
+            canonical, df["severity_hint"], df["received_at"], df["answered_at"], strict=False
         )
     ]
     return df
@@ -99,7 +99,7 @@ def analyze(
     prefetch_drafts: bool = False,
 ) -> dict[str, Any]:
     settings = settings or get_settings()
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     df = load_messages(source)
     df = enrich(df, now, settings)
     report = build_report(df, include_details=include_details)
