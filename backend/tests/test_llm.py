@@ -90,7 +90,9 @@ def test_batches_requests() -> None:
 def test_identical_text_is_sent_once_and_cache_is_reused(tmp_path: Path) -> None:
     fake = FakeLLM()
     cache_file = tmp_path / "cache.json"
-    msgs = _messages(5, body="Do you offer gift wrapping?") + _messages(1, body="other text")
+    msgs = _messages(5, body="Do you offer gift wrapping?") + [
+        MessageToClassify(message_id="OTHER", subject="", body="other text")
+    ]
     client = fake.client(_settings())
     results, stats = client.classify(msgs, ClassificationCache(cache_file))
     assert len(results) == 6
