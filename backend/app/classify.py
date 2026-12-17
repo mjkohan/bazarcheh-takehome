@@ -47,7 +47,7 @@ def classify_messages(df: pd.DataFrame, settings: Settings) -> pd.Series:
     """Return a category per row of ``df``."""
     if not settings.llm_base_url:
         return pd.Series(
-            [classify_keywords(s, b) for s, b in zip(df["subject"], df["body"])],
+            [classify_keywords(s, b) for s, b in zip(df["subject"], df["body"], strict=False)],
             index=df.index,
             dtype=object,
         )
@@ -55,7 +55,7 @@ def classify_messages(df: pd.DataFrame, settings: Settings) -> pd.Series:
     client = LLMClient(settings)
     batch = [
         MessageToClassify(message_id=m, subject=s, body=b)
-        for m, s, b in zip(df["message_id"], df["subject"], df["body"])
+        for m, s, b in zip(df["message_id"], df["subject"], df["body"], strict=False)
     ]
     results = client.classify(batch)
     return pd.Series(

@@ -31,14 +31,14 @@ def mark_duplicates(df: pd.DataFrame) -> pd.Series:
     The earliest received message in each group is canonical; ties keep file
     order.
     """
-    keys = [dedup_key(c, b) for c, b in zip(df["customer_id"], df["body"])]
+    keys = [dedup_key(c, b) for c, b in zip(df["customer_id"], df["body"], strict=False)]
     order = df.assign(_key=keys, _pos=range(len(df))).sort_values(
         ["received_at", "_pos"], kind="stable"
     )
 
     canonical_for_key: dict[str, str] = {}
     duplicate_of: dict[int, str | None] = {}
-    for idx, key, message_id in zip(order.index, order["_key"], order["message_id"]):
+    for idx, key, message_id in zip(order.index, order["_key"], order["message_id"], strict=False):
         if key in canonical_for_key:
             duplicate_of[idx] = canonical_for_key[key]
         else:
