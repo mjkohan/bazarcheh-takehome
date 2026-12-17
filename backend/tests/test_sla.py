@@ -92,3 +92,14 @@ def test_calendar_payload_for_frontend() -> None:
     assert payload["open"] == "09:00" and payload["close"] == "17:00"
     assert payload["workdays"] == [0, 1, 2, 3, 6]  # Sun, Mon, Tue, Wed, Sat (JS numbering)
     assert "2026-04-14" in payload["holidays"]
+
+
+def test_frontend_calendar_fixture_matches_backend() -> None:
+    """The dashboard's tests run against a copy of this calendar; keep them equal."""
+    import json
+    from pathlib import Path
+
+    fixture = Path(__file__).resolve().parents[2] / "frontend" / "src" / "calendar.fixture.json"
+    if not fixture.exists():
+        pytest.skip("frontend not available")
+    assert json.loads(fixture.read_text(encoding="utf-8")) == calendar_payload()

@@ -6,7 +6,7 @@ import { makeMessage } from './test-utils';
 
 describe('SummaryTiles', () => {
   it('shows totals in the urgent-count hook', () => {
-    render(<SummaryTiles total={1200} urgent={7} />);
+    render(<SummaryTiles total={1200} urgent={7} attention={9} soon={1} />);
     expect(screen.getByTestId('urgent-count')).toHaveTextContent('۷');
   });
 });

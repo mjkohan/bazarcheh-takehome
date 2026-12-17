@@ -1,16 +1,20 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { analyze } from './api';
-import type { AnalyzeResult } from './types';
-import UploadForm from './components/UploadForm';
-import SummaryTiles from './components/SummaryTiles';
+import { buildAttentionList, countOverdue } from './attention';
+import AttentionList, { SOON_MINUTES } from './components/AttentionList';
 import CategoryBreakdown from './components/CategoryBreakdown';
-import AttentionList from './components/AttentionList';
 import MessagesTable from './components/MessagesTable';
+import SummaryTiles from './components/SummaryTiles';
+import UploadForm from './components/UploadForm';
+import { formatDate, formatNumber } from './format';
+import type { AnalyzeResult } from './types';
+import { useNow } from './useNow';
 
 export default function App() {
   const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const now = useNow(30_000);
 
   async function handleSubmit(file: File) {
     setLoading(true);
@@ -25,6 +29,15 @@ export default function App() {
     }
   }
 
+  // Recomputed from the browser clock on every tick: no server or LLM calls.
+  const attention = useMemo(
+    () => (result ? buildAttentionList(result.messages, now, result.calendar, result.sla_business_hours) : []),
+    [result, now],
+  );
+  const overdue = countOverdue(attention);
+  const soon = attention.filter((r) => r.minutesLeft > 0 && r.minutesLeft <= SOON_MINUTES).length;
+  const resends = result ? result.messages.length - result.total_unique_messages : 0;
+
   return (
     <main className="container">
       <h1>داشبورد پشتیبانی بازارچه</h1>
@@ -37,9 +50,23 @@ export default function App() {
       )}
       {result && (
         <>
-          <SummaryTiles total={result.total_unique_messages} urgent={result.urgent_message_ids.length} />
+          <p className="muted">
+            اکنون: {formatDate(new Date(now).toISOString())} (به‌روزرسانی خودکار هر ۳۰ ثانیه) ·{' '}
+            {formatNumber(result.messages.length)} پیام در فایل، {formatNumber(resends)} پیام تکراری حذف شد.
+          </p>
+          {result.warnings.map((w) => (
+            <p key={w} className="notice warn" dir="auto">
+              {w}
+            </p>
+          ))}
+          <SummaryTiles
+            total={result.total_unique_messages}
+            urgent={overdue}
+            attention={attention.length}
+            soon={soon}
+          />
+          <AttentionList rows={attention} />
           <CategoryBreakdown counts={result.category_counts} total={result.total_unique_messages} />
-          <AttentionList ids={result.urgent_message_ids} messages={result.messages} />
           <MessagesTable messages={result.messages} />
         </>
       )}
