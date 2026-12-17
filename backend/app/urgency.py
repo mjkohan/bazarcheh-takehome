@@ -5,23 +5,48 @@ from datetime import datetime
 
 import pandas as pd
 
-from .sla import business_hours_between
+from .sla import business_minutes_left
+
+
+def _missing(value: object) -> bool:
+    return value is None or bool(pd.isna(value))
+
+
+def is_answered(answered_at: datetime | None, now: datetime) -> bool:
+    """Answered at or before ``now``. A later answer does not exist yet at ``now``."""
+    return not _missing(answered_at) and answered_at <= now  # type: ignore[operator]
+
+
+def needs_attention(
+    high_severity: bool, received_at: datetime | None, answered_at: datetime | None, now: datetime
+) -> bool:
+    """High severity, already received and not yet answered at ``now``."""
+    if not high_severity or _missing(received_at) or received_at > now:  # type: ignore[operator]
+        return False
+    return not is_answered(answered_at, now)
+
+
+def minutes_left(received_at: datetime | None, now: datetime, sla_hours: float) -> int | None:
+    """Business minutes until the promise breaks (``<= 0`` = breached); None without a time."""
+    if _missing(received_at):
+        return None
+    return business_minutes_left(received_at, now, sla_hours)  # type: ignore[arg-type]
 
 
 def is_urgent(
-    severity_hint: str,
-    received_at: datetime,
+    high_severity: bool,
+    received_at: datetime | None,
     answered_at: datetime | None,
     now: datetime,
     sla_hours: float,
 ) -> bool:
-    """A message is urgent when it is high severity, still unanswered at
-    ``now``, and has waited at least ``sla_hours`` business hours.
+    """Urgent = high severity, unanswered at ``now``, and at least ``sla_hours``
+    business hours old (exactly the SLA already counts).
 
-    severity_hint is assigned by the support system and is reliable.
+    Severity comes from the message content (see app.rules / app.llm), not from
+    the export's severity_hint, which does not match the content.
     """
-    if severity_hint != "high":
+    if not needs_attention(high_severity, received_at, answered_at, now):
         return False
-    if answered_at is not None and not pd.isna(answered_at) and answered_at <= now:
-        return False
-    return business_hours_between(received_at, now) >= sla_hours
+    left = minutes_left(received_at, now, sla_hours)
+    return left is not None and left <= 0
