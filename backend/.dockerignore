@@ -1,4 +1,11 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
 .venv/
+.cache/
+tests/
+eval/
+requirements-dev.txt
+ruff.toml
+pytest.ini

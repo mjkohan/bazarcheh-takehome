@@ -130,3 +130,27 @@ About 4 hours. Please don't spend much more. If you run out of time, tell us wha
 If you have questions, just reply to the email this challenge came with.
 
 Good luck, and thanks!
+
+---
+
+## Running and testing (added with the solution)
+
+```
+cp .env.example .env        # optional: add LLM_BASE_URL / LLM_API_KEY / LLM_MODEL
+docker compose up --build   # dashboard on http://localhost:5173, API on :8000
+```
+
+Without an LLM the app still works: keyword rules classify, and "Draft reply" answers `blocked: true`.
+LLM classification answers are cached in `data/.cache/`, so re-uploading an export costs no quota.
+
+Tests and checks:
+
+```
+cd backend && python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt   # bin/ on Linux/macOS
+.venv/Scripts/python -m pytest -q && .venv/Scripts/ruff check .
+.venv/Scripts/python -m app.evaluate --input ../data/messages_sample.csv --gold eval/gold_labels.csv [--mode llm]
+
+cd frontend && npm ci && npm test && npm run build
+```
+
+See `WRITEUP.md` for decisions and findings, and `backend/eval/LABELING.md` for the labelled evaluation set.
