@@ -13,18 +13,23 @@ export default function CategoryBreakdown({ counts, total }: Props) {
   );
   return (
     <section className="card" aria-labelledby="categories-title">
-      <h2 id="categories-title">مشتریان با چه چیزی مشکل دارند؟</h2>
+      <div className="card-head">
+        <h2 id="categories-title">مشتریان با چه چیزی مشکل دارند؟</h2>
+      </div>
+      <p className="card-sub">سهم هر دسته از پیام‌های یکتا (بدون تکراری‌ها).</p>
       <ul className="breakdown">
         {rows.map(({ cat, count }) => {
           const width = total ? (count / total) * 100 : 0;
           return (
             <li key={cat}>
               <span className="cat-name">{formatCategory(cat)}</span>
+              <span className="cat-nums">
+                <span className="cat-count">{formatNumber(count)}</span>
+                <span className="cat-pct">{formatPercent(count, total)}</span>
+              </span>
               <span className="bar" aria-hidden="true">
                 <span className="bar-fill" style={{ width: `${width}%` }} />
               </span>
-              <span className="cat-count">{formatNumber(count)}</span>
-              <span className="cat-pct">{formatPercent(count, total)}</span>
             </li>
           );
         })}

@@ -39,7 +39,9 @@ export default function MessagesTable({ messages }: { messages: Message[] }) {
 
   return (
     <section className="card" aria-labelledby="messages-title">
-      <h2 id="messages-title">همهٔ پیام‌ها</h2>
+      <div className="card-head">
+        <h2 id="messages-title">همهٔ پیام‌ها</h2>
+      </div>
       <div className="filters">
         <input
           type="search"
@@ -61,8 +63,8 @@ export default function MessagesTable({ messages }: { messages: Message[] }) {
           نمایش پیام‌های تکراری
         </label>
       </div>
-      <p className="muted">
-        {formatNumber(rows.length)} از {formatNumber(filtered.length)} پیام
+      <p className="table-meta">
+        نمایش {formatNumber(rows.length)} از {formatNumber(filtered.length)} پیام
         {filtered.length > MAX_ROWS && ' (برای دیدن بقیه، جستجو یا فیلتر کنید)'}
       </p>
       <div className="table-wrap">
@@ -83,20 +85,22 @@ export default function MessagesTable({ messages }: { messages: Message[] }) {
           <tbody>
             {rows.map((m) => (
               <tr key={m.message_id} className={m.duplicate_of ? 'duplicate' : undefined}>
-                <td className="mono">
+                <td className="mono nowrap">
                   {m.message_id}
                   {m.duplicate_of && (
-                    <div className="muted">
+                    <div className="muted dup-of">
                       تکرارِ <span className="mono">{m.duplicate_of}</span>
                     </div>
                   )}
                 </td>
-                <td>{formatCategory(m.category)}</td>
-                <td>{m.high_severity ? 'بله' : ''}</td>
-                <td className="mono">{m.order_ref ?? '-'}</td>
-                <td>{formatChannel(m.channel)}</td>
-                <td>{formatDate(m.received_at)}</td>
-                <td>{m.answered_at ? formatDate(m.answered_at) : 'بی‌پاسخ'}</td>
+                <td className="nowrap">{formatCategory(m.category)}</td>
+                <td>{m.high_severity && <span className="pill danger">بله</span>}</td>
+                <td className="mono nowrap">{m.order_ref ?? '-'}</td>
+                <td className="nowrap">{formatChannel(m.channel)}</td>
+                <td className="nowrap">{formatDate(m.received_at)}</td>
+                <td className="nowrap">
+                  {m.answered_at ? formatDate(m.answered_at) : <span className="pill muted">بی‌پاسخ</span>}
+                </td>
                 <td dir="auto">{m.subject}</td>
                 <td dir="auto" className="body-cell">
                   {highlightOrders(m.body)}
