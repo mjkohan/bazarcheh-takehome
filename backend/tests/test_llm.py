@@ -87,6 +87,14 @@ def test_batches_requests() -> None:
     assert [len(json.loads(r["messages"][1]["content"])) for r in fake.requests] == [20, 20, 5]
 
 
+def test_reasoning_effort_is_sent_only_when_configured() -> None:
+    fake = FakeLLM()
+    fake.client(_settings()).classify(_messages(1))
+    fake.client(_settings(llm_reasoning_effort="low")).classify(_messages(1, body="other {i}"))
+    assert "reasoning" not in fake.requests[0]
+    assert fake.requests[1]["reasoning"] == {"effort": "low"}
+
+
 def test_identical_text_is_sent_once_and_cache_is_reused(tmp_path: Path) -> None:
     fake = FakeLLM()
     cache_file = tmp_path / "cache.json"

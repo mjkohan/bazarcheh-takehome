@@ -31,6 +31,9 @@ class Settings:
     llm_max_requests: int = 40
     # Drafts must answer quickly (the QA contract says: do not hang).
     llm_draft_timeout_seconds: float = 20.0
+    # Reasoning models (e.g. GLM on OpenRouter) can spend the whole token budget
+    # thinking and return no answer. When set, sent as {"reasoning": {"effort": ...}}.
+    llm_reasoning_effort: str | None = None
     # LLM answers are cached on disk, so the same text is never classified twice.
     cache_dir: Path | None = None
 
@@ -57,5 +60,6 @@ def get_settings() -> Settings:
         llm_batch_size=max(1, int(os.environ.get("LLM_BATCH_SIZE", "20"))),
         llm_max_requests=max(0, int(os.environ.get("LLM_MAX_REQUESTS", "40"))),
         llm_draft_timeout_seconds=float(os.environ.get("LLM_DRAFT_TIMEOUT_SECONDS", "20")),
+        llm_reasoning_effort=_optional("LLM_REASONING_EFFORT"),
         cache_dir=Path(cache) if cache else _default_cache_dir(),
     )

@@ -226,6 +226,8 @@ class LLMClient:
         }
         if max_tokens:
             payload["max_tokens"] = max_tokens
+        if self._settings.llm_reasoning_effort:
+            payload["reasoning"] = {"effort": self._settings.llm_reasoning_effort}
         last: Exception | None = None
         with httpx.Client(timeout=timeout, transport=self._transport) as client:
             for attempt in range(attempts):
