@@ -3,6 +3,7 @@ import type { AttentionRow } from '../attention';
 import { requestDraft } from '../api';
 import { copyText } from '../clipboard';
 import DraftPanel, { type DraftState } from './DraftPanel';
+import { CheckIcon, SparkIcon } from './icons';
 import {
   describeMinutesLeft,
   formatCategory,
@@ -19,10 +20,10 @@ interface Props {
   rows: AttentionRow[];
 }
 
-function badgeClass(minutesLeft: number): string {
-  if (minutesLeft <= 0) return 'badge overdue';
-  if (minutesLeft <= SOON_MINUTES) return 'badge soon';
-  return 'badge ok';
+function status(minutesLeft: number): 'overdue' | 'soon' | 'ok' {
+  if (minutesLeft <= 0) return 'overdue';
+  if (minutesLeft <= SOON_MINUTES) return 'soon';
+  return 'ok';
 }
 
 export default function AttentionList({ rows }: Props) {
@@ -67,58 +68,74 @@ export default function AttentionList({ rows }: Props) {
 
   return (
     <section className="card" aria-labelledby="attention-title">
-      <h2 id="attention-title">نیازمند توجه ({formatNumber(rows.length)})</h2>
-      <p className="muted">
+      <div className="card-head">
+        <h2 id="attention-title">
+          نیازمند توجه <span className="count-pill">{formatNumber(rows.length)}</span>
+        </h2>
+      </div>
+      <p className="card-sub">
         پیام‌های با شدت بالا که هنوز پاسخ نگرفته‌اند. زمان به ساعت کاری (شنبه تا چهارشنبه، ۹ تا ۱۷ تهران، بدون
         تعطیلات) تا شکستن قول ۲ ساعته شمرده می‌شود.
       </p>
       {rows.length === 0 ? (
-        <p className="muted">فعلاً موردی نیست.</p>
+        <div className="empty">
+          <span className="empty-icon">
+            <CheckIcon />
+          </span>
+          <strong>فعلاً موردی نیست.</strong>
+          <span className="small">همهٔ پیام‌های مهم پاسخ گرفته‌اند.</span>
+        </div>
       ) : (
         <ul className="attention-list">
-          {rows.map(({ message: m, minutesLeft }) => (
-            <li
-              key={m.message_id}
-              className="attention-row"
-              data-testid="attention-row"
-              data-message-id={m.message_id}
-              data-business-minutes-left={minutesLeft}
-            >
-              <div className="attention-head">
-                <span className={badgeClass(minutesLeft)}>{describeMinutesLeft(minutesLeft)}</span>
-                <span className="attention-subject" dir="auto">
-                  {m.subject || '(بدون موضوع)'}
-                </span>
-              </div>
-              <p className="attention-body" dir="auto">
-                {m.body}
-              </p>
-              <div className="attention-meta">
-                <span>{formatCategory(m.category)}</span>
-                {m.order_ref && <span className="mono">{m.order_ref}</span>}
-                <span>{formatChannel(m.channel)}</span>
-                <span>دریافت: {formatDate(m.received_at)}</span>
-                <span className="mono">{m.message_id}</span>
-              </div>
-              <div className="attention-actions">
-                <button
-                  type="button"
-                  data-testid="draft-button"
-                  disabled={drafts[m.message_id]?.status === 'loading'}
-                  onClick={() => onDraft(m)}
-                >
-                  {drafts[m.message_id] ? 'پیش‌نویس دوباره (Draft reply)' : 'پیش‌نویس پاسخ (Draft reply)'}
-                </button>
-              </div>
-              {drafts[m.message_id] && (
-                <DraftPanel
-                  state={drafts[m.message_id]}
-                  onChange={(text) => patch(m.message_id, { text, copied: false })}
-                  onApprove={() => onApprove(m.message_id)}
-                />
-              )}
-            </li>
-          ))}
+          {rows.map(({ message: m, minutesLeft }) => {
+            const state = status(minutesLeft);
+            const draft = drafts[m.message_id];
+            return (
+              <li
+                key={m.message_id}
+                className={`attention-row is-${state}`}
+                data-testid="attention-row"
+                data-message-id={m.message_id}
+                data-business-minutes-left={minutesLeft}
+              >
+                <div className="attention-head">
+                  <span className={`badge ${state}`}>{describeMinutesLeft(minutesLeft)}</span>
+                  <span className={`attention-subject${m.subject ? '' : ' none'}`} dir="auto">
+                    {m.subject || '(بدون موضوع)'}
+                  </span>
+                </div>
+                <p className="attention-body" dir="auto">
+                  {m.body}
+                </p>
+                <div className="attention-foot">
+                  <div className="attention-meta">
+                    <span className="chip strong">{formatCategory(m.category)}</span>
+                    {m.order_ref && <span className="chip mono">{m.order_ref}</span>}
+                    <span className="chip">{formatChannel(m.channel)}</span>
+                    <span className="chip">دریافت: {formatDate(m.received_at)}</span>
+                    <span className="chip mono">{m.message_id}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="ghost"
+                    data-testid="draft-button"
+                    disabled={draft?.status === 'loading'}
+                    onClick={() => onDraft(m)}
+                  >
+                    <SparkIcon />
+                    {draft ? 'پیش‌نویس دوباره (Draft reply)' : 'پیش‌نویس پاسخ (Draft reply)'}
+                  </button>
+                </div>
+                {draft && (
+                  <DraftPanel
+                    state={draft}
+                    onChange={(text) => patch(m.message_id, { text, copied: false })}
+                    onApprove={() => onApprove(m.message_id)}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

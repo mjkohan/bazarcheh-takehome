@@ -1,4 +1,5 @@
 import type { Draft } from '../types';
+import { CheckIcon, CopyIcon, SparkIcon } from './icons';
 
 export type DraftState =
   | { status: 'loading' }
@@ -11,13 +12,21 @@ interface Props {
   onApprove: () => void;
 }
 
+const LANGUAGE_LABELS: Record<string, string> = { fa: 'فارسی', en: 'English' };
+
 /**
  * Editable AI draft. Nothing is sent: "approve" only copies Sara's final text.
  * A blocked or failed draft shows why and leaves an empty box to write by hand.
  */
 export default function DraftPanel({ state, onChange, onApprove }: Props) {
   if (state.status === 'loading') {
-    return <p className="muted">در حال نوشتن پیش‌نویس…</p>;
+    return (
+      <div className="draft-panel">
+        <p className="draft-loading" role="status">
+          <span className="spinner" aria-hidden="true" /> در حال نوشتن پیش‌نویس…
+        </p>
+      </div>
+    );
   }
   const blocked = state.status === 'failed' || state.draft.blocked;
   const reasons = state.status === 'failed' ? [state.reason] : blocked ? state.draft.warnings : [];
@@ -26,6 +35,13 @@ export default function DraftPanel({ state, onChange, onApprove }: Props) {
 
   return (
     <div className="draft-panel">
+      {!blocked && (
+        <p className="draft-head">
+          <SparkIcon />
+          پیش‌نویس هوش مصنوعی؛ پیش از تأیید بازبینی و ویرایش کنید.
+          {language && LANGUAGE_LABELS[language] && <span className="chip">{LANGUAGE_LABELS[language]}</span>}
+        </p>
+      )}
       {blocked && (
         <div className="draft-warning" data-testid="draft-warning" role="alert">
           پیش‌نویس امنی ساخته نشد؛ لطفاً پاسخ را خودتان بنویسید.
@@ -56,9 +72,10 @@ export default function DraftPanel({ state, onChange, onApprove }: Props) {
       />
       <div className="draft-actions">
         <button type="button" data-testid="draft-approve" disabled={!state.text.trim()} onClick={onApprove}>
+          {state.copied ? <CheckIcon /> : <CopyIcon />}
           تأیید و کپی متن
         </button>
-        <span className="muted">چیزی ارسال نمی‌شود؛ متن نهایی فقط کپی می‌شود.</span>
+        <span className="muted small">چیزی ارسال نمی‌شود؛ متن نهایی فقط کپی می‌شود.</span>
         {state.copied && (
           <span className="copied" role="status">
             کپی شد ✓
